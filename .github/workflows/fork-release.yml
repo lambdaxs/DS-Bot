@@ -1,0 +1,370 @@
+name: Fork release
+
+# Builds lambdaHarness for a commit that already contains an upstream release, then publishes
+# that version on this repository. No npm publish, no Android APK, no Intel macOS build.
+# Called after a clean upstream merge, and again when a conflict review PR is merged by hand
+# (that merge is not made by GITHUB_TOKEN, so it can start this workflow).
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version without a leading v
+        required: true
+        type: string
+      ref:
+        description: Commit to package and tag
+        required: true
+        type: string
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release-${{ github.event_name == 'workflow_call' && inputs.version || github.event.pull_request.head.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Check the version
+    if: >-
+      github.event_name == 'workflow_call' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.head_ref, 'sync/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      ref: ${{ steps.meta.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_call' && inputs.ref || github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+      - id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./app/package.json').version")"
+          bot="$(node -p "require('./ds-bot/package.json').version")"
+          if [ "$version" != "$bot" ]; then
+            echo "::error::app/package.json is $version but ds-bot/package.json is $bot."
+            exit 1
+          fi
+          if [ "$EVENT" = "workflow_call" ]; then
+            if [ "$version" != "$INPUT_VERSION" ]; then
+              echo "::error::Checked out $version, expected $INPUT_VERSION."
+              exit 1
+            fi
+          elif [ "$HEAD_REF" != "sync/v$version" ]; then
+            echo "::error::Pull request branch $HEAD_REF is not sync/v$version."
+            exit 1
+          fi
+          if git fetch --quiet origin "refs/tags/v${version}:refs/tags/v${version}" 2>/dev/null \
+            && git rev-parse --verify --quiet "refs/tags/v${version}^{commit}" >/dev/null; then
+            echo "::error::Tag v$version already exists."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  app-windows:
+    name: Desktop app installer (Windows)
+    needs: resolve
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Name the download cache
+        id: downloads-key
+        env:
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
+          BUILDER_HASH: ${{ hashFiles('app/electron-builder.yml') }}
+        run: |
+          prefix="electron-downloads-${RUNNER_OS}-${RUNNER_ARCH}-$(node -p "const d = require('./package.json').devDependencies; 'electron-' + d.electron + '-builder-' + d['electron-builder']")-"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "key=${prefix}${BUILDER_HASH}" >> "$GITHUB_OUTPUT"
+      - name: Restore Electron and the build tools
+        id: downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: ${{ steps.downloads-key.outputs.key }}
+          restore-keys: ${{ steps.downloads-key.outputs.prefix }}
+      - run: npm ci --no-fund --no-audit
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: node scripts/seed-electron-checksums.mjs
+      - name: Restore the locked runtime archives
+        id: runtime-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/build/runtime-cache
+          key: runtime-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/scripts/primary-runtime.lock.json') }}
+      - run: npm run dist
+      - name: Save the locked runtime archives
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app/build/runtime-cache
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+      - name: Save Electron and the build tools
+        if: steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
+      - name: Check the packaged app
+        run: node scripts/check-packed.mjs
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambdaHarness-win-x64
+          path: |
+            app/dist-pack/lambdaHarness-*-win-x64.exe
+            app/dist-pack/lambdaHarness-*-win-x64.exe.blockmap
+            app/dist-pack/latest.yml
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  app-macos-arm64:
+    name: Desktop app zip (macOS arm64)
+    needs: resolve
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Name the download cache
+        id: downloads-key
+        env:
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
+          BUILDER_HASH: ${{ hashFiles('app/electron-builder.yml') }}
+        run: |
+          prefix="electron-downloads-${RUNNER_OS}-${RUNNER_ARCH}-$(node -p "const d = require('./package.json').devDependencies; 'electron-' + d.electron + '-builder-' + d['electron-builder']")-"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "key=${prefix}${BUILDER_HASH}" >> "$GITHUB_OUTPUT"
+      - name: Restore Electron and the build tools
+        id: downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+          key: ${{ steps.downloads-key.outputs.key }}
+          restore-keys: ${{ steps.downloads-key.outputs.prefix }}
+      - run: npm ci --no-fund --no-audit
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: node scripts/seed-electron-checksums.mjs
+      - name: Restore the locked runtime archives
+        id: runtime-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/build/runtime-cache
+          key: runtime-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/scripts/primary-runtime.lock.json') }}
+      - run: npm run dist
+        env:
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
+      - name: Save the locked runtime archives
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app/build/runtime-cache
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+      - name: Save Electron and the build tools
+        if: steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
+      - name: Check packaged binary architecture
+        run: |
+          exe="dist-pack/mac-arm64/lambdaHarness.app/Contents/MacOS/lambdaHarness"
+          file -b "$exe" | grep -F "arm64"
+      - name: Check the packaged app
+        run: node scripts/check-packed.mjs
+      - name: Upload zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambdaHarness-mac-arm64
+          path: app/dist-pack/lambdaHarness-*-mac-arm64.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  app-linux:
+    name: Desktop app packages (Linux x64)
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Name the download cache
+        id: downloads-key
+        env:
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
+          BUILDER_HASH: ${{ hashFiles('app/electron-builder.yml') }}
+        run: |
+          prefix="electron-downloads-${RUNNER_OS}-${RUNNER_ARCH}-$(node -p "const d = require('./package.json').devDependencies; 'electron-' + d.electron + '-builder-' + d['electron-builder']")-"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "key=${prefix}${BUILDER_HASH}" >> "$GITHUB_OUTPUT"
+      - name: Restore Electron and the build tools
+        id: downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: ${{ steps.downloads-key.outputs.key }}
+          restore-keys: ${{ steps.downloads-key.outputs.prefix }}
+      - run: npm ci --no-fund --no-audit
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: node scripts/seed-electron-checksums.mjs
+      - name: Restore the locked runtime archives
+        id: runtime-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/build/runtime-cache
+          key: runtime-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/scripts/primary-runtime.lock.json') }}
+      - run: npm run dist
+      - name: Save the locked runtime archives
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app/build/runtime-cache
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+      - name: Save Electron and the build tools
+        if: steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
+      - name: Check the packaged app
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a node scripts/check-packed.mjs
+      - name: Check the files for the release
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          ls -l "dist-pack/lambdaHarness-$version-linux-x86_64.AppImage" "dist-pack/lambdaHarness-$version-linux-amd64.deb" dist-pack/latest-linux.yml
+      - name: Upload Linux packages artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambdaHarness-linux-x64
+          path: |
+            app/dist-pack/lambdaHarness-*-linux-x86_64.AppImage
+            app/dist-pack/lambdaHarness-*-linux-amd64.deb
+            app/dist-pack/latest-linux.yml
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish the GitHub release
+    needs: [resolve, app-windows, app-macos-arm64, app-linux]
+    if: >-
+      needs.resolve.result == 'success' &&
+      needs.app-windows.result == 'success' &&
+      needs.app-macos-arm64.result == 'success' &&
+      needs.app-linux.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: lambdaHarness-win-x64
+          path: ${{ runner.temp }}/packages
+      - name: Download macOS arm64 package
+        uses: actions/download-artifact@v4
+        with:
+          name: lambdaHarness-mac-arm64
+          path: ${{ runner.temp }}/packages
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: lambdaHarness-linux-x64
+          path: ${{ runner.temp }}/packages
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          SHA: ${{ needs.resolve.outputs.ref }}
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/packages"
+          required=(
+            "lambdaHarness-${VERSION}-win-x64.exe"
+            "lambdaHarness-${VERSION}-win-x64.exe.blockmap"
+            "latest.yml"
+            "lambdaHarness-${VERSION}-mac-arm64.zip"
+            "lambdaHarness-${VERSION}-linux-x86_64.AppImage"
+            "lambdaHarness-${VERSION}-linux-amd64.deb"
+            "latest-linux.yml"
+          )
+          for file in "${required[@]}"; do
+            if [ ! -f "$dir/$file" ]; then
+              echo "::error::Missing $file"
+              ls -l "$dir"
+              exit 1
+            fi
+          done
+          (
+            cd "$dir"
+            sha256sum "${required[@]}" > "${RUNNER_TEMP}/SHA256SUMS.txt"
+          )
+          printf '%s\n' "lambdaHarness ${VERSION}" "" "跟上游 Fei-Craft/DS-Bot v${VERSION} 对应的桌面安装包。不含 Android。macOS 目前只有 Apple 芯片。" > "${RUNNER_TEMP}/notes.md"
+          gh release create "v${VERSION}" --target "$SHA" --title "v${VERSION}" --latest \
+            --notes-file "${RUNNER_TEMP}/notes.md" \
+            "$dir"/* "${RUNNER_TEMP}/SHA256SUMS.txt"

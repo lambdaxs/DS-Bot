@@ -44,7 +44,7 @@ const makeResponse = (body, { status = 200, url = '', headers = {} } = {}) => {
 }
 
 const makeRelease = (version, { arch = 'arm64', body = '- Faster startup (#100)', baseUrl = 'https://github.com/Fei-Craft/DS-Bot/releases/download', includeSums = true, draft = false, prerelease = false } = {}) => {
-  const assetName = `DS-Bot-${version}-mac-${arch}.zip`
+  const assetName = `lambdaHarness-${version}-mac-${arch}.zip`
   const assets = [{ name: assetName, browser_download_url: `${baseUrl}/v${version}/${assetName}` }]
   if (includeSums) assets.push({ name: 'SHA256SUMS.txt', browser_download_url: `${baseUrl}/v${version}/SHA256SUMS.txt` })
   return { tag_name: `v${version}`, html_url: `https://github.com/Fei-Craft/DS-Bot/releases/tag/v${version}`, draft, prerelease, body, assets }
@@ -115,9 +115,9 @@ describe('parseSha256Sums', () => {
   test('parses standard sha256sum entries and ignores malformed lines', () => {
     const hashA = 'a'.repeat(64)
     const hashB = 'B'.repeat(64)
-    const map = parseSha256Sums(`\n${hashA}  DS-Bot-0.4.1-mac-arm64.zip\n${hashB} *DS-Bot-0.4.1-mac-x64.zip\nnot-a-hash foo\n`)
-    assert.equal(map.get('DS-Bot-0.4.1-mac-arm64.zip'), hashA)
-    assert.equal(map.get('DS-Bot-0.4.1-mac-x64.zip'), 'b'.repeat(64))
+    const map = parseSha256Sums(`\n${hashA}  lambdaHarness-0.4.1-mac-arm64.zip\n${hashB} *lambdaHarness-0.4.1-mac-x64.zip\nnot-a-hash foo\n`)
+    assert.equal(map.get('lambdaHarness-0.4.1-mac-arm64.zip'), hashA)
+    assert.equal(map.get('lambdaHarness-0.4.1-mac-x64.zip'), 'b'.repeat(64))
     assert.equal(map.size, 2)
   })
 })
@@ -151,7 +151,7 @@ describe('createMacUpdater (unit)', () => {
       log: quietLog(),
       fetch: async (url) => {
         if (url.includes('api.github.com')) return makeResponse([rel], { url })
-        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${zipHash}  DS-Bot-0.4.1-mac-arm64.zip\n`, { url })
+        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${zipHash}  lambdaHarness-0.4.1-mac-arm64.zip\n`, { url })
         if (url.endsWith('.zip')) return makeResponse(zipBytes, { url })
         return makeResponse('not found', { status: 404, url })
       },
@@ -223,7 +223,7 @@ describe('createMacUpdater (unit)', () => {
       log: quietLog(),
       fetch: async (url) => {
         if (url.includes('api.github.com')) return makeResponse([rel], { url })
-        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  DS-Bot-0.4.1-mac-arm64.zip\n`, { url })
+        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  lambdaHarness-0.4.1-mac-arm64.zip\n`, { url })
         return makeResponse(zipBytes, { url })
       },
     })
@@ -287,7 +287,7 @@ describe('createMacUpdater (unit)', () => {
       stagingRoot: join(root, 's3'), execFile: dirExec.execFile, log: quietLog(),
       fetch: async (url) => {
         if (url.includes('api.github.com')) return makeResponse([rel], { url })
-        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  DS-Bot-0.4.1-mac-arm64.zip\n`, { url })
+        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  lambdaHarness-0.4.1-mac-arm64.zip\n`, { url })
         return makeResponse(zipBytes, { url })
       },
     })
@@ -321,7 +321,7 @@ describe('createMacUpdater (unit)', () => {
         log: quietLog(),
         fetch: async (url) => {
           if (url.includes('api.github.com')) return makeResponse([rel], { url })
-          if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  DS-Bot-0.4.1-mac-arm64.zip\n`, { url })
+          if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  lambdaHarness-0.4.1-mac-arm64.zip\n`, { url })
           return makeResponse(zipBytes, { url })
         },
       })
@@ -346,33 +346,33 @@ describe('createMacUpdater (unit)', () => {
     const cases = [
       {
         name: 'SHA-256 mismatch',
-        sums: `${'0'.repeat(64)}  DS-Bot-0.4.1-mac-arm64.zip\n`,
+        sums: `${'0'.repeat(64)}  lambdaHarness-0.4.1-mac-arm64.zip\n`,
         plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
       },
       {
         name: 'wrong bundle id',
-        sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
+        sums: `${goodHash}  lambdaHarness-0.4.1-mac-arm64.zip\n`,
         plist: { CFBundleIdentifier: 'com.evil.app', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
       },
       {
         name: 'version mismatch',
-        sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
+        sums: `${goodHash}  lambdaHarness-0.4.1-mac-arm64.zip\n`,
         plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.3.0', CFBundleExecutable: 'DS Bot' },
       },
       {
         name: 'path traversal executable',
-        sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
+        sums: `${goodHash}  lambdaHarness-0.4.1-mac-arm64.zip\n`,
         plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: '../MacOS/DS Bot' },
       },
       {
         name: 'codesign failure',
-        sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
+        sums: `${goodHash}  lambdaHarness-0.4.1-mac-arm64.zip\n`,
         plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
         failCodesign: true,
       },
       {
         name: 'non-HTTPS redirect on production feed',
-        sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
+        sums: `${goodHash}  lambdaHarness-0.4.1-mac-arm64.zip\n`,
         plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
         zipRedirectUrl: 'http://mirror.example.com/DS-Bot.zip',
       },
@@ -428,7 +428,7 @@ describe('createMacUpdater (unit)', () => {
       log: quietLog(),
       fetch: async (url, init) => {
         if (url.includes('api.github.com')) return makeResponse([rel], { url })
-        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  DS-Bot-0.4.1-mac-arm64.zip\n`, { url })
+        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  lambdaHarness-0.4.1-mac-arm64.zip\n`, { url })
         zipRequests += 1
         if (zipRequests === 1) {
           // Hold the first request until cancelled by setAutoUpdate(false).
@@ -522,7 +522,7 @@ describe('createMacUpdater (real macOS bundle contract)', { skip: process.platfo
 
     const targetApp = buildRealSignedApp(installDir, '0.4.0')
     const newApp = buildRealSignedApp(buildDir, '0.4.1')
-    const assetName = `DS-Bot-0.4.1-mac-${process.arch}.zip`
+    const assetName = `lambdaHarness-0.4.1-mac-${process.arch}.zip`
     const zipFile = join(root, assetName)
     execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', newApp, zipFile])
     const zipBytes = readFileSync(zipFile)
@@ -628,7 +628,7 @@ describe('createMacUpdater (real macOS bundle contract)', { skip: process.platfo
     writeFileSync(join(badApp, 'Contents', 'MacOS', 'DS Bot'), '#!/bin/sh\necho tampered\n')
     chmodSync(join(badApp, 'Contents', 'MacOS', 'DS Bot'), 0o755)
 
-    const assetName = `DS-Bot-0.4.1-mac-${process.arch}.zip`
+    const assetName = `lambdaHarness-0.4.1-mac-${process.arch}.zip`
     const zipFile = join(root, assetName)
     execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', badApp, zipFile])
     const zipBytes = readFileSync(zipFile)

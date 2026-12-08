@@ -15,7 +15,7 @@ const names = version => PACKAGES.map(entry => packageName(version, entry))
 const MB = 1024 ** 2
 
 test('the packages carry the names electron-builder gives them, and copies drop the version', () => {
-  assert.match(read('../electron-builder.yml'), /^artifactName: DS-Bot-\$\{version\}-\$\{os\}-\$\{arch\}\.\$\{ext\}$/mu)
+  assert.match(read('../electron-builder.yml'), /^artifactName: lambdaHarness-\$\{version\}-\$\{os\}-\$\{arch\}\.\$\{ext\}$/mu)
   assert.deepEqual(names('0.2.3'), [
     'DS-Bot-0.2.3-win-x64.exe',
     'DS-Bot-0.2.3-mac-arm64.zip',

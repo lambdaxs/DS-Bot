@@ -121,5 +121,5 @@ deb:
 # so the build itself never publishes (--publish never).
 publish:
   provider: github
-  owner: Fei-Craft
+  owner: lambdaxs
   repo: DS-Bot

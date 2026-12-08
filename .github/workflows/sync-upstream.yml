@@ -1,0 +1,122 @@
+name: Sync upstream release
+
+# Watches Fei-Craft/DS-Bot for a new stable release. A clean merge into main publishes
+# lambdaHarness from this workflow, because GITHUB_TOKEN pushes do not start other
+# workflows. A conflict opens sync/<tag> for review and does not publish.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge the latest upstream release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      release: ${{ steps.sync.outputs.release }}
+      version: ${{ steps.sync.outputs.version }}
+      sha: ${{ steps.sync.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Merge or open a review pull request
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release=false
+          version=""
+          sha=""
+          finish() {
+            {
+              echo "release=$release"
+              echo "version=$version"
+              echo "sha=$sha"
+            } >> "$GITHUB_OUTPUT"
+          }
+          trap finish EXIT
+
+          tag="$(gh api "repos/Fei-Craft/DS-Bot/releases?per_page=20" \
+            --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name] | map(select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))) | .[0] // empty')"
+          if [ -z "$tag" ]; then
+            echo "No stable upstream release."
+            exit 0
+          fi
+          echo "Latest stable upstream release is $tag"
+
+          git fetch https://github.com/Fei-Craft/DS-Bot.git "+refs/tags/${tag}:refs/tags/upstream/${tag}"
+          if git merge-base --is-ancestor "refs/tags/upstream/${tag}" origin/main; then
+            echo "$tag is already in main."
+            exit 0
+          fi
+
+          existing="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "sync/${tag}" --state open --json number --jq '.[0].number')"
+          if [ -n "$existing" ] && [ "$existing" != "null" ]; then
+            echo "Review pull request #$existing is already open for $tag."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "sync/${tag}" origin/main
+          if git merge --no-edit -m "merge upstream ${tag}" "refs/tags/upstream/${tag}"; then
+            git push origin HEAD:main
+            release=true
+            version="${tag#v}"
+            sha="$(git rev-parse HEAD)"
+            echo "Merged $tag into main at $sha"
+            exit 0
+          fi
+
+          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt"
+          git merge --abort
+          git push --force origin "refs/tags/upstream/${tag}:refs/heads/sync/${tag}"
+          body="$RUNNER_TEMP/pr-body.md"
+          {
+            echo "上游 \`${tag}\` 合进 \`main\` 有冲突，需要你处理。合进去之前不会发版。"
+            echo ""
+            echo "冲突文件："
+            echo ""
+            sed 's/^/- `/' "$RUNNER_TEMP/conflicts.txt" | sed 's/$/`/'
+            echo ""
+            echo "本地处理："
+            echo ""
+            echo "\`\`\`"
+            echo "git fetch origin"
+            echo "git checkout main"
+            echo "git pull"
+            echo "git merge origin/sync/${tag}"
+            echo "\`\`\`"
+            echo ""
+            echo "解决后推回 \`sync/${tag}\`，再合并这个 PR。合并后会打对应的 lambdaHarness 包。"
+          } > "$body"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "sync/${tag}" \
+            --title "同步上游 ${tag}" --body-file "$body"
+          echo "Opened a review pull request for $tag" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Publish lambdaHarness
+    needs: sync
+    if: needs.sync.outputs.release == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/fork-release.yml
+    with:
+      version: ${{ needs.sync.outputs.version }}
+      ref: ${{ needs.sync.outputs.sha }}

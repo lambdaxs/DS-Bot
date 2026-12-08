@@ -11,7 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { accessSync, constants, createWriteStream, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join, posix } from 'node:path'
-import { isNewer, parseVersion, RELEASES_URL } from './updates.mjs'
+import { isNewer, parseVersion, releaseAsset, RELEASES_URL } from './updates.mjs'
 
 const DEFAULT_BUNDLE_ID = 'app.lambda.harness'
 const SUMS_ASSET = 'SHA256SUMS.txt'
@@ -514,7 +514,7 @@ export function createMacUpdater({
         const version = typeof release.tag_name === 'string' ? release.tag_name.replace(/^v/u, '') : ''
         if (!isNewer(version, current)) continue
         if (!Array.isArray(release.assets)) continue
-        const assetName = `DS-Bot-${version}-mac-${arch}.zip`
+        const assetName = releaseAsset(version, `mac-${arch}.zip`)
         if (!isSafeSingleName(assetName)) continue
         const zipAsset = release.assets.find(entry => entry?.name === assetName)
         const sumsAsset = release.assets.find(entry => entry?.name === SUMS_ASSET)

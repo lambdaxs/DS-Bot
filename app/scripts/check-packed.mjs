@@ -50,12 +50,14 @@ const [given, shotFile] = process.argv.slice(2)
 const executable = given || packedExecutable()
 
 function packedExecutable() {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const yml = readFileSync(join(root, 'electron-builder.yml'), 'utf8')
+  const executableName = /^executableName:\s*(\S+)/mu.exec(yml)?.[1] ?? pkg.name
   const out = join(root, 'dist-pack')
-  if (process.platform === 'win32') return join(out, 'win-unpacked', 'DS Bot.exe')
-  // executableName in electron-builder.yml.
-  if (process.platform === 'linux') return join(out, 'linux-unpacked', 'dsbot')
+  if (process.platform === 'win32') return join(out, 'win-unpacked', `${pkg.productName}.exe`)
+  if (process.platform === 'linux') return join(out, 'linux-unpacked', executableName)
   const dir = ['mac-arm64', 'mac'].find(name => existsSync(join(out, name))) ?? 'mac'
-  return join(out, dir, 'DS Bot.app', 'Contents', 'MacOS', 'DS Bot')
+  return join(out, dir, `${pkg.productName}.app`, 'Contents', 'MacOS', pkg.productName)
 }
 
 if (!existsSync(executable)) {

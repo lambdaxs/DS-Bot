@@ -3,9 +3,11 @@
 // main.mjs asks the questions, in the dialog.update.* copy of start/text.mjs.
 
 const CHECK_EVERY_MS = 4 * 60 * 60_000
-export const RELEASES_URL = 'https://api.github.com/repos/Fei-Craft/DS-Bot/releases?per_page=20'
+export const RELEASE_REPO = 'lambdaxs/DS-Bot'
+export const RELEASES_URL = `https://api.github.com/repos/${RELEASE_REPO}/releases?per_page=20`
 // Where a user downloads the newest version by hand.
-export const RELEASE_PAGE = 'https://github.com/Fei-Craft/DS-Bot/releases/latest'
+export const RELEASE_PAGE = `https://github.com/${RELEASE_REPO}/releases/latest`
+export const releaseAsset = (version, file) => `lambdaHarness-${version}-${file}`
 const MB = 1024 * 1024
 
 const NAMED_ENTITIES = {
@@ -194,7 +196,7 @@ function stateHolder(log, initial = { phase: 'checking' }) {
 // `asset` names the release asset of this install (default: the macOS zip); a release without
 // it does not count.
 export function watchReleases({ current, arch, fetch = globalThis.fetch, ask, open, feed = RELEASES_URL, log = console, asset, autoUpdate = true }) {
-  const assetName = asset ?? (version => `DS-Bot-${version}-mac-${arch}.zip`)
+  const assetName = asset ?? (version => releaseAsset(version, `mac-${arch}.zip`))
   let auto = autoUpdate !== false
   let timer = null
   let asked
