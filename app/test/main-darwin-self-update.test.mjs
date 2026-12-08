@@ -31,7 +31,7 @@ test('packaged macOS .app bundle downloads update and prompts to restart in main
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
       '<plist version="1.0"><dict>',
-      '  <key>CFBundleIdentifier</key><string>io.github.fei2411.dsbot</string>',
+      '  <key>CFBundleIdentifier</key><string>app.lambda.harness</string>',
       '  <key>CFBundleName</key><string>DS Bot</string>',
       '  <key>CFBundleExecutable</key><string>DS Bot</string>',
       `  <key>CFBundleShortVersionString</key><string>${version}</string>`,

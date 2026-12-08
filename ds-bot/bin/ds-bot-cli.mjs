@@ -62,7 +62,7 @@ export function discoverEndpoint({ endpoint, home } = {}) {
   }
   const appData = desktopDataDir()
   if (appData) roots.push(join(appData, 'bot'))
-  roots.push(join(homedir(), '.ds-bot', 'bot'), join(homedir(), '.dsh', 'bot'))
+  roots.push(join(homedir(), '.lambda-harness', 'bot'), join(homedir(), '.dsh', 'bot'))
 
   for (const dir of roots) {
     const file = join(dir, 'api-endpoint.json')

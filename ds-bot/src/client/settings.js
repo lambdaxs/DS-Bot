@@ -37,12 +37,10 @@ import {
   DeepSeekServicesPage,
   FeedbackPage,
   GroupSettingsForm,
-  ImPage,
   KeptPrivateSection,
   LocalAgentsPage,
   NewGroupForm,
   OverviewPage,
-  PhonePage,
   PluginsPage,
   PrivacyPage,
   ProviderPage,
@@ -83,7 +81,7 @@ const NAV_GROUPS = [
     id: 'connect',
     label: 'Connect',
     icon: 'connectors',
-    pages: [['connectors', 'Connectors'], ['im', 'IM'], ['phone', 'Phone'], ['api', 'API']],
+    pages: [['connectors', 'Connectors'], ['api', 'API']],
     section: 'main',
   },
   {
@@ -97,7 +95,7 @@ const NAV_GROUPS = [
   { id: 'usage', label: 'Usage', icon: 'usage', pages: [['usage', 'Usage']], section: 'main' },
   {
     id: 'about',
-    label: 'About DS Bot',
+    label: 'About lambdaHarness',
     icon: 'about',
     pages: [['about', 'About'], ['privacy', 'Privacy'], ['feedback', 'Feedback']],
     section: 'last',
@@ -1036,8 +1034,8 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
       case 'groups': return h(GroupsPage, { roster, actions, run })
       case 'schedules': return h(SchedulesPage, { key: request('schedules')?.key ?? 'schedules', roster, actions, start: request('schedules')?.id })
       case 'connectors': return h(ConnectorsPage, { roster, actions })
-      case 'im': return h(ImPage, { roster, actions })
-      case 'phone': return h(PhonePage, { roster, actions, Section: SetSection, Row: SetRow })
+      case 'im': return null
+      case 'phone': return null
       case 'api': return h(ApiPage, { roster, actions, Section: SetSection, Row: SetRow })
       case 'computer': return h(ComputerPage, { roster, actions, run, Section: SetSection, Row: SetRow, Switch })
       case 'browser': return h(BrowserPage, { roster, actions, run, Section: SetSection, Row: SetRow })

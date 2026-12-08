@@ -670,7 +670,7 @@ export function createTeam() {
         id === 'overview' || id === 'account' || id === 'general' || id === 'shortcuts' || id === 'appearance'
         || id === 'models' || id === 'local-agents' || id === 'bot-models' || id === 'deepseek-services'
         || id === 'bots' || id === 'groups' || id === 'schedules'
-        || id === 'connectors' || id === 'im' || id === 'phone' || id === 'api'
+        || id === 'connectors' || id === 'api'
         || id === 'computer' || id === 'browser' || id === 'web-search' || id === 'capabilities' || id === 'secrets'
         || id === 'plugins' || id === 'usage' || id === 'about' || id === 'privacy' || id === 'feedback'
       ) {

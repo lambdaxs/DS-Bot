@@ -13,7 +13,7 @@ import { accessSync, constants, createWriteStream, mkdirSync, readdirSync, renam
 import { basename, dirname, join, posix } from 'node:path'
 import { isNewer, parseVersion, RELEASES_URL } from './updates.mjs'
 
-const DEFAULT_BUNDLE_ID = 'io.github.fei2411.dsbot'
+const DEFAULT_BUNDLE_ID = 'app.lambda.harness'
 const SUMS_ASSET = 'SHA256SUMS.txt'
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
 

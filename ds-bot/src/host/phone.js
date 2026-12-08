@@ -24,6 +24,7 @@ import {
   sealPushEnvelope,
 } from '../../link.js'
 import { BROWSER_ALLOWED } from '../shared/browser-endpoints.js'
+import { EXTERNAL_COMMAND_CHANNELS } from './remote-channels.js'
 import { computerOnlyError, unclassifiedRemoteError } from '../shared/remote-endpoints.js'
 
 const FILE = 'phone.json'
@@ -436,7 +437,7 @@ export function install(rt) {
       : rt.readOnly() !== undefined ? 'Another dsh has this Bot team open, so phones connect to that one'
         : typeof WebSocket !== 'function' ? 'This dsh runs on a Node without WebSocket'
           : undefined
-    const want = data.on === true && serve !== null && blocked === undefined
+    const want = EXTERNAL_COMMAND_CHANNELS && data.on === true && serve !== null && blocked === undefined
     if (link !== null && (!want || linkServer !== serverUrl())) void stop()
     if (!want || link !== null) return
     link = new HostLink({
@@ -482,6 +483,7 @@ export function install(rt) {
   }
 
   rt.phoneEndpoint = async (endpoint, body) => {
+    if (!EXTERNAL_COMMAND_CHANNELS) throw invalid('Phone access is disabled')
     read()
     switch (endpoint) {
       case 'phone-set': {

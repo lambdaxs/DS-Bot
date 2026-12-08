@@ -19,7 +19,7 @@ test('the application menu of macOS keeps standard Quit alongside the tray and r
   await waitFor(() => state.tray !== undefined, 'build the tray')
   const menu = state.menus.at(-1).template
   const items = menu[0].submenu
-  assert.equal(menu[0].label, 'DS Bot', 'the menu of the app')
+  assert.equal(menu[0].label, 'lambdaHarness', 'the menu of the app')
   assert.deepEqual(items.at(-1), { role: 'quit' }, 'ends with the standard macOS Quit role (⌘Q)')
   assert.deepEqual(items.at(-2), { type: 'separator' }, 'separated from the hide entries')
   // The menu keeps the rest of macOS: about, services and the hiding of the app.

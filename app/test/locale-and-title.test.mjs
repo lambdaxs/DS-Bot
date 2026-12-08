@@ -164,47 +164,47 @@ test('createLocale tracks revision across system changes and lazy register, refr
 })
 
 test('window title formatting covers Bot DM, group chat, classic sessions, and empty fallback', () => {
-  assert.equal(formatWindowTitle(''), 'DS Bot')
-  assert.equal(formatWindowTitle('   '), 'DS Bot')
-  assert.equal(formatWindowTitle('Chief'), 'Chief — DS Bot')
-  assert.equal(formatWindowTitle('  Product Team  '), 'Product Team — DS Bot')
+  assert.equal(formatWindowTitle(''), 'lambdaHarness')
+  assert.equal(formatWindowTitle('   '), 'lambdaHarness')
+  assert.equal(formatWindowTitle('Chief'), 'Chief — lambdaHarness')
+  assert.equal(formatWindowTitle('  Product Team  '), 'Product Team — lambdaHarness')
 
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: null, chat: { name: 'Chief' }, shownAgent: null, sessionTitle: '' })),
-    'DS Bot',
+    'lambdaHarness',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'bot-1', chat: { name: 'Chief' }, shownAgent: null, sessionTitle: '' })),
-    'Chief — DS Bot',
+    'Chief — lambdaHarness',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'room-1', chat: { name: 'Design Group' }, shownAgent: null, sessionTitle: '' })),
-    'Design Group — DS Bot',
+    'Design Group — lambdaHarness',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'sess-1', chat: undefined, shownAgent: { name: 'Coder' }, sessionTitle: 'Refactor auth' })),
-    'Refactor auth — DS Bot',
+    'Refactor auth — lambdaHarness',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'sess-2', chat: undefined, shownAgent: { name: 'Coder' }, sessionTitle: '' })),
-    'Coder — DS Bot',
+    'Coder — lambdaHarness',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'sess-3', chat: undefined, shownAgent: undefined, sessionTitle: '' })),
-    'DS Bot',
+    'lambdaHarness',
   )
 })
 
-test('isAllowedWindowTitle accepts DS Bot titles and rejects blank, whitespace-only, control-char, or arbitrary page titles', () => {
-  assert.equal(formatWindowTitle('Chief\n\tOps\r'), 'Chief Ops — DS Bot')
-  assert.equal(formatWindowTitle('\n\t\r'), 'DS Bot')
-  assert.equal(isAllowedWindowTitle('DS Bot'), true)
-  assert.equal(isAllowedWindowTitle('Chief — DS Bot'), true)
+test('isAllowedWindowTitle accepts lambdaHarness titles and rejects blank, whitespace-only, control-char, or arbitrary page titles', () => {
+  assert.equal(formatWindowTitle('Chief\n\tOps\r'), 'Chief Ops — lambdaHarness')
+  assert.equal(formatWindowTitle('\n\t\r'), 'lambdaHarness')
+  assert.equal(isAllowedWindowTitle('lambdaHarness'), true)
+  assert.equal(isAllowedWindowTitle('Chief — lambdaHarness'), true)
   assert.equal(isAllowedWindowTitle(''), false)
-  assert.equal(isAllowedWindowTitle(' — DS Bot'), false)
-  assert.equal(isAllowedWindowTitle('   — DS Bot'), false)
-  assert.equal(isAllowedWindowTitle('Chief\n — DS Bot'), false)
-  assert.equal(isAllowedWindowTitle('Chief\u0000 — DS Bot'), false)
+  assert.equal(isAllowedWindowTitle(' — lambdaHarness'), false)
+  assert.equal(isAllowedWindowTitle('   — lambdaHarness'), false)
+  assert.equal(isAllowedWindowTitle('Chief\n — lambdaHarness'), false)
+  assert.equal(isAllowedWindowTitle('Chief\u0000 — lambdaHarness'), false)
   assert.equal(isAllowedWindowTitle('http://127.0.0.1:41234/'), false)
   assert.equal(isAllowedWindowTitle('Sign in — DeepSeek'), false)
 })

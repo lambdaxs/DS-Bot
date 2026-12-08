@@ -38,11 +38,11 @@ test('page-title-updated allows DS Bot conversation titles and blocks arbitrary 
   const win = window()
 
   let prevented = false
-  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'Chief — DS Bot')
+  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'Chief — lambdaHarness')
   assert.equal(prevented, false, 'conversation title is allowed through')
 
   prevented = false
-  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'DS Bot')
+  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'lambdaHarness')
   assert.equal(prevented, false, 'plain DS Bot title is allowed through')
 
   prevented = false

@@ -10,7 +10,7 @@ import { dirname } from 'node:path'
 export const WINDOW_BOUNDS_FILE = 'window-bounds.json'
 export const MIN_WINDOW_SIZE = Object.freeze({ width: 508, height: 480 })
 
-const APP_TITLE = 'DS Bot'
+const APP_TITLE = 'lambdaHarness'
 const TITLE_SUFFIX = ` — ${APP_TITLE}`
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/u
 

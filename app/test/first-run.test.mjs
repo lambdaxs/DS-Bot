@@ -11,7 +11,7 @@ await installHooks()
 
 const { chooseLocations, saveLocations } = await import('../src/first-run.mjs')
 const file = join(paths.userData, 'locations.json')
-const defaults = { dataDir: join(paths.root, '.ds-bot'), workspace: join(paths.root, 'DS Bot') }
+const defaults = { dataDir: join(paths.root, '.lambda-harness'), workspace: join(paths.root, 'LambdaBot') }
 
 delete process.env.DS_BOT_HOME
 process.env.HOME = paths.root

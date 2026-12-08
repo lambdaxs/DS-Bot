@@ -1209,7 +1209,7 @@ export function install(rt) {
       return [resolve(dir), realDir].some(candidate => within(realPath, candidate) && !workspaceException)
     }
     let sensitive = false
-    for (const dir of [resolve(home, '.dsh'), resolve(home, '.ds-bot')]) {
+    for (const dir of [resolve(home, '.dsh'), resolve(home, '.ds-bot'), resolve(home, '.lambda-harness')]) {
       if (await hitsSensitive(dir)) { sensitive = true; break }
     }
     if (!allowed || authorizedRoot === undefined || openPath === undefined || privateOwner !== undefined || sensitive || await rt.inData?.(realPath)) {

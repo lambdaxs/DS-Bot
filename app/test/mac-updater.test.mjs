@@ -134,7 +134,7 @@ describe('createMacUpdater (unit)', () => {
     const willQuitHooks = []
 
     const { execFile, calls } = makeFakeExecFile({
-      plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+      plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
     })
 
     const updater = createMacUpdater({
@@ -208,7 +208,7 @@ describe('createMacUpdater (unit)', () => {
     const spawned = []
     const willQuitHooks = []
     const { execFile } = makeFakeExecFile({
-      plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+      plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
     })
 
     const updater = createMacUpdater({
@@ -246,7 +246,7 @@ describe('createMacUpdater (unit)', () => {
     const root = mkdtempSync(join(tmpdir(), 'ds-bot-mac-upd-sec-'))
     t.after(() => rmSync(root, { recursive: true, force: true }))
     const { execFile } = makeFakeExecFile({
-      plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+      plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
     })
 
     // Non-loopback HTTP feed URL is refused before fetch().
@@ -277,7 +277,7 @@ describe('createMacUpdater (unit)', () => {
     const zipBytes = Buffer.from('dir-exe-zip')
     const rel = makeRelease('0.4.1')
     const dirExec = makeFakeExecFile({
-      plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+      plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
       createApps: (extractDir) => {
         mkdirSync(join(extractDir, 'DS Bot.app', 'Contents', 'MacOS', 'DS Bot'), { recursive: true })
       },
@@ -307,7 +307,7 @@ describe('createMacUpdater (unit)', () => {
       const spawned = []
       const willQuitHooks = []
       const { execFile } = makeFakeExecFile({
-        plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+        plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
       })
 
       const updater = createMacUpdater({
@@ -347,7 +347,7 @@ describe('createMacUpdater (unit)', () => {
       {
         name: 'SHA-256 mismatch',
         sums: `${'0'.repeat(64)}  DS-Bot-0.4.1-mac-arm64.zip\n`,
-        plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+        plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
       },
       {
         name: 'wrong bundle id',
@@ -357,23 +357,23 @@ describe('createMacUpdater (unit)', () => {
       {
         name: 'version mismatch',
         sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
-        plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.3.0', CFBundleExecutable: 'DS Bot' },
+        plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.3.0', CFBundleExecutable: 'DS Bot' },
       },
       {
         name: 'path traversal executable',
         sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
-        plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: '../MacOS/DS Bot' },
+        plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: '../MacOS/DS Bot' },
       },
       {
         name: 'codesign failure',
         sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
-        plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+        plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
         failCodesign: true,
       },
       {
         name: 'non-HTTPS redirect on production feed',
         sums: `${goodHash}  DS-Bot-0.4.1-mac-arm64.zip\n`,
-        plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+        plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
         zipRedirectUrl: 'http://mirror.example.com/DS-Bot.zip',
       },
     ]
@@ -415,7 +415,7 @@ describe('createMacUpdater (unit)', () => {
     const rel = makeRelease('0.4.1')
     let zipRequests = 0
     const { execFile } = makeFakeExecFile({
-      plist: { CFBundleIdentifier: 'io.github.fei2411.dsbot', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
+      plist: { CFBundleIdentifier: 'app.lambda.harness', CFBundleShortVersionString: '0.4.1', CFBundleExecutable: 'DS Bot' },
     })
 
     const updater = createMacUpdater({
@@ -477,7 +477,7 @@ describe('createMacUpdater (real macOS bundle contract)', { skip: process.platfo
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
       '<plist version="1.0"><dict>',
-      '  <key>CFBundleIdentifier</key><string>io.github.fei2411.dsbot.testfw</string>',
+      '  <key>CFBundleIdentifier</key><string>app.lambda.harness.testfw</string>',
       '  <key>CFBundleName</key><string>Test</string>',
       '  <key>CFBundleExecutable</key><string>Test</string>',
       `  <key>CFBundleShortVersionString</key><string>${version}</string>`,
@@ -494,7 +494,7 @@ describe('createMacUpdater (real macOS bundle contract)', { skip: process.platfo
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
       '<plist version="1.0"><dict>',
-      '  <key>CFBundleIdentifier</key><string>io.github.fei2411.dsbot</string>',
+      '  <key>CFBundleIdentifier</key><string>app.lambda.harness</string>',
       '  <key>CFBundleName</key><string>DS Bot</string>',
       '  <key>CFBundleExecutable</key><string>DS Bot</string>',
       `  <key>CFBundleShortVersionString</key><string>${version}</string>`,

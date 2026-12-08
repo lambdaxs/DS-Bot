@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-export const APP_TITLE = 'DS Bot'
+export const APP_TITLE = 'lambdaHarness'
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]+/gu
 
 export function formatWindowTitle(name) {

@@ -653,7 +653,7 @@ test('one Settings: DS Bot\'s grouped pages (with Account promoted), then DSH\'s
   const labels = navLabels(dialog().tree)
   assert.ok(!labels.includes('Harness settings'))
   assert.deepEqual(labels.slice(0, 3), ['Overview', 'Account', 'General'])
-  assert.deepEqual(labels.slice(-2), ['Agent presets', 'About DS Bot'])
+  assert.deepEqual(labels.slice(-2), ['Agent presets', 'About lambdaHarness'])
   assert.equal(labels.filter(label => label === 'Account').length, 1)
   assert.equal(labels.filter(label => label === 'General').length, 1)
   assert.equal(labels.filter(label => label === 'Models').length, 1)

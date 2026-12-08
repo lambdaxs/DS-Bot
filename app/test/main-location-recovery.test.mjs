@@ -17,7 +17,7 @@ await installHooks()
 
 test('startup uses the defaults but keeps both corrupt location records', { timeout: 10_000 }, async (t) => {
   const file = join(paths.userData, 'locations.json')
-  const defaults = { dataDir: join(paths.root, '.ds-bot'), workspace: join(paths.root, 'DS Bot') }
+  const defaults = { dataDir: join(paths.root, '.lambda-harness'), workspace: join(paths.root, 'LambdaBot') }
   const truncated = name => Buffer.from(`{\r\n"dataDir":${JSON.stringify(join(paths.root, name))},\r\n"workspace":${JSON.stringify(join(paths.root, `${name} work`))},\r\n"freeAtStart":`)
   const first = truncated('custom')
   const second = truncated('custom again')

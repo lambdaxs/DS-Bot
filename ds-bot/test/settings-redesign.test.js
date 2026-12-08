@@ -476,7 +476,7 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
     assert.equal(textOf(findAll(home, n => n.type === 'h2')[0]), 'Overview')
     const nav = findAll(home, n => n.type === 'nav' && n.props?.className === 'bt-settings-nav')[0]
     const labels = findAll(nav, n => n.props?.className === 'bt-settings-label').map(textOf)
-    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About DS Bot'])
+    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About lambdaHarness'])
     // Team shows its count; About shows an update when one is out.
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-count')[0]), '2')
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
@@ -507,15 +507,13 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
       ['groups', 'Team', 'Group chats'],
       ['schedules', 'Team', 'Scheduled tasks'],
       ['connectors', 'Connect', 'Connectors'],
-      ['im', 'Connect', 'IM'],
-      ['phone', 'Connect', 'Phone'],
       ['api', 'Connect', 'API'],
       ['computer', 'Tools', 'Computer use'],
       ['browser', 'Tools', 'Browser'],
       ['capabilities', 'Tools', 'Capabilities'],
       ['secrets', 'Tools', 'Secrets'],
-      ['about', 'About DS Bot', 'About'],
-      ['feedback', 'About DS Bot', 'Feedback'],
+      ['about', 'About lambdaHarness', 'About'],
+      ['feedback', 'About lambdaHarness', 'Feedback'],
     ]
     for (const [page, expectedGroup, expectedPart] of routes) {
       const tree = renderPage(page)
@@ -591,7 +589,7 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
       n => n.props?.className === 'bt-settings-label',
     ).map(textOf)
     assert.deepEqual(accountNavLabels.slice(0, 3), ['Overview', 'Account', 'General'])
-    assert.deepEqual(accountNavLabels.slice(-2), ['Agent presets', 'About DS Bot'])
+    assert.deepEqual(accountNavLabels.slice(-2), ['Agent presets', 'About lambdaHarness'])
     assert.equal(textOf(findAll(accountTree, n => n.type === 'h2')[0]), 'Account')
     const accountCall = desktopSlotCalls.find(c => c.name === 'settings.section' && c.opts.only === 'account')
     assert.ok(accountCall, 'Account renders its settings.section slot')
@@ -696,10 +694,10 @@ test('Settings search opens as a palette from the rail or ⌘K, finds settings, 
     assert.ok(zhModelTitles.includes('Default model') && zhModelTitles.includes('Providers') && zhModelTitles.includes('Bot models'))
     assert.equal(zhModelTitles.includes('General'), false)
 
-    // Chinese keywords reach IM.
-    type('微信')
+    // Chinese keywords reach the local API.
+    type('令牌')
     assert.equal(hits().length, 1)
-    assert.match(textOf(hits()[0]), /IM/)
+    assert.match(textOf(hits()[0]), /API/)
 
     // IME composition Enter & Escape (isComposing and legacy keyCode 229) must not navigate or close.
     searchInput().props.onKeyDown({ key: 'Enter', isComposing: true, preventDefault() {}, stopPropagation() {} })
@@ -707,7 +705,7 @@ test('Settings search opens as a palette from the rail or ⌘K, finds settings, 
     searchInput().props.onKeyDown({ key: 'Escape', isComposing: true, preventDefault() {}, stopPropagation() {} })
     assert.deepEqual(opened, [])
     tree = draw()
-    assert.equal(searchInput().props.value, '微信')
+    assert.equal(searchInput().props.value, '令牌')
 
     // Escape from outside the field closes the palette, not Settings; a second one closes Settings.
     fire({ key: 'Escape', keyCode: 27 })
@@ -884,7 +882,7 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
     // Every data-tour target referenced by settings-tour.js exists in client source.
     const clientDir = join(repoRoot, 'ds-bot/src/client')
     const allClientSource = readdirSync(clientDir).filter(f => f.endsWith('.js') && f !== 'settings-tour.js').map(f => readFileSync(join(clientDir, f), 'utf8')).join('\n')
-    const modes = ['full', 'general', 'appearance', 'models', 'bot-models', 'local-agents', 'deepseek-services', 'bots', 'groups', 'schedules', 'connectors', 'im', 'phone', 'api', 'computer', 'browser', 'capabilities', 'secrets', 'usage']
+    const modes = ['full', 'general', 'appearance', 'models', 'bot-models', 'local-agents', 'deepseek-services', 'bots', 'groups', 'schedules', 'connectors', 'api', 'computer', 'browser', 'capabilities', 'secrets', 'usage']
     for (const mode of modes) {
       for (const step of stepsForTour(mode, { hasProviders: true, hasAdvancedModels: true })) {
         const present = allClientSource.includes(`'${step.target}'`) || allClientSource.includes(`"${step.target}"`)
@@ -947,15 +945,15 @@ test('SettingsTour replays from step 0 without unmounting, ends when search open
     assert.equal(findAll(tree, n => n.props?.className === 'bt-tour-layer').length, 0, 'opening search ends the walkthrough')
     assert.equal(store.get(TOUR_SEEN_KEY), '1', 'opening search during the full walkthrough marks it seen')
     const searchInput = () => findAll(tree, n => n.type === 'input' && n.props?.className === 'bt-set-search-input')[0]
-    searchInput().props.onChange({ target: { value: '微信' } })
+    searchInput().props.onChange({ target: { value: '令牌' } })
     tree = draw()
     assert.equal(findAll(tree, n => n.type === 'button' && n.props?.className === 'bt-set-search-hit').length, 1)
 
-    // Picking a hit goes to IM and stays there.
+    // Picking a hit goes to API and stays there.
     searchInput().props.onKeyDown({ key: 'Enter', isComposing: false, preventDefault() {}, stopPropagation() {} })
     tree = draw()
     tree = draw()
-    assert.equal(currentPage, 'im', 'picking IM search hit must not snap back')
+    assert.equal(currentPage, 'api', 'picking API search hit must not snap back')
 
     // Replay the same section guide without unmounting: advance, skip, then start again → must start at step 0.
     currentPage = 'general'
@@ -2029,8 +2027,7 @@ test('readOnly roster disables mutating controls across all Settings pages while
       // Connect & Tools pages: mutating controls disabled while search/filter/show stay enabled.
       const conn = await open('connectors')
       assert.equal(findAll(conn.tree, n => n.type === 'button' && textOf(n).includes('Custom'))[0]?.props?.disabled, true)
-      assert.equal(findAll(conn.tree, n => n.type === 'button' && textOf(n) === 'Allow')[0]?.props?.disabled, true, 'IM Allow disabled')
-      assert.equal(findAll(conn.tree, n => n.type === 'button' && n.props?.role === 'switch' && n.props?.['aria-label'] === 'Phone access')[0]?.props?.disabled, true)
+      assert.equal(findAll(conn.tree, n => n.type === 'button' && n.props?.role === 'switch' && n.props?.['aria-label'] === 'Enable local API server')[0]?.props?.disabled, true)
 
       const tools = await open('computer')
       assert.equal(findAll(tools.tree, n => n.type === 'button' && n.props?.role === 'switch' && n.props?.['aria-label'] === 'Let Bots use the computer')[0]?.props?.disabled, true)

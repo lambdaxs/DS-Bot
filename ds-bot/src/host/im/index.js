@@ -14,6 +14,7 @@ import { normalizeImOrigin, sameImChat, sameImOrigin } from './origin.js'
 import { extractLocalMarkdownFiles, extractLocalMarkdownImages, prepareOutboundReply } from './outbound-images.js'
 import { resolveOutboundFile } from './outbound-files.js'
 import { adapters } from './platforms/index.js'
+import { EXTERNAL_COMMAND_CHANNELS } from '../remote-channels.js'
 import { boundedFetch } from './platforms/media.js'
 import { imViewChoices } from './view-choices.js'
 import { imViewFormText, isLegacyImViewFormAnswer, parseImViewForm } from './view-form.js'
@@ -2254,6 +2255,7 @@ export function install(rt) {
   }
 
   const start = async (conn) => {
+    if (!EXTERNAL_COMMAND_CHANNELS) return
     const adapter = adapters[conn.platform]
     if (adapter === undefined || runners.has(conn.id)) return
     const platform = imPlatform(conn.platform)
@@ -2662,6 +2664,7 @@ export function install(rt) {
   }
 
   const dispatchEndpoint = async (endpoint, body) => {
+    if (!EXTERNAL_COMMAND_CHANNELS) throw new Error('IM channels are disabled')
     const result = await endpoints[endpoint]?.(body ?? {})
     if (result === undefined) throw new Error(`Unknown endpoint ${endpoint}`)
     if (endpoint !== 'im-retry') void sync()

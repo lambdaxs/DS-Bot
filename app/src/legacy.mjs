@@ -2,8 +2,8 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const PRODUCT_NAME = 'DS Bot'
-export const APP_ID = 'io.github.fei2411.dsbot'
+export const PRODUCT_NAME = 'lambdaHarness'
+export const APP_ID = 'app.lambda.harness'
 export const LEGACY_PRODUCT_NAME = 'DeepSeek Bot'
 export const LEGACY_ENGINE = 'deepseek-bot-engine'
 export const LEGACY_ARTIFACT_PREFIX = 'DeepSeek-Bot'
@@ -33,9 +33,14 @@ export function configureIdentity(app, { env = process.env, platform = process.p
   if (platform === 'win32') app.setAppUserModelId(APP_ID)
   // Electron 44 captures this name for OSCrypt before ready. Restore the visible name
   // before creating menus or windows; the captured keychain identity stays unchanged.
+  // The macOS process name of a packaged build is the executable (productName). setName
+  // is what the menu and an unpackaged run show; process.title is what ps reports.
   if (reuse && platform !== 'win32') {
     app.setName(LEGACY_PRODUCT_NAME)
     app.once('ready', () => { app.setName(PRODUCT_NAME) })
+  } else if (!reuse) {
+    app.setName(PRODUCT_NAME)
   }
+  process.title = PRODUCT_NAME
   return { userData, legacy: reuse }
 }

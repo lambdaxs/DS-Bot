@@ -9,6 +9,7 @@
 // their `@Remote` markers (its source mode): simple parameter names, JSON values.
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { computerOnlyError, unclassifiedRemoteError } from '../shared/remote-endpoints.js'
+import { EXTERNAL_COMMAND_CHANNELS } from './remote-channels.js'
 
 export const RPC_NAMESPACE = 'dsBot'
 const RPC_ENDPOINTS = Object.freeze({ call: `${RPC_NAMESPACE}/call`, feed: `${RPC_NAMESPACE}/feed` })
@@ -225,7 +226,7 @@ export function install(rt) {
       ? RPC_ENDPOINTS
       : undefined
   )
-  if (typeof ctx.inject !== 'function') return
+  if (!EXTERNAL_COMMAND_CHANNELS || typeof ctx.inject !== 'function') return
   // The fork is not returned: Cordis would await a returned fiber before the Service it starts.
   ctx.inject(['typertGateway'], (gatewayCtx) => {
     const current = gatewayCtx.typertGateway

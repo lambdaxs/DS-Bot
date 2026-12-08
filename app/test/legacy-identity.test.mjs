@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 import { UUID } from 'builder-util-runtime'
-import { APP_ID, configureIdentity, LEGACY_ARTIFACT_PREFIX, LEGACY_PRODUCT_NAME, mockKeychainArgs } from '../src/legacy.mjs'
+import { APP_ID, configureIdentity, LEGACY_ARTIFACT_PREFIX, LEGACY_PRODUCT_NAME, mockKeychainArgs, PRODUCT_NAME } from '../src/legacy.mjs'
 
 function fixture({ saved = [], packaged = true, initialSwitches = [] } = {}) {
   const app = new EventEmitter()
@@ -46,7 +46,7 @@ for (const platform of ['win32', 'darwin', 'linux']) {
     } else {
       assert.deepEqual(f.names, [LEGACY_PRODUCT_NAME])
       f.app.emit('ready')
-      assert.deepEqual(f.names, [LEGACY_PRODUCT_NAME, 'DS Bot'])
+      assert.deepEqual(f.names, [LEGACY_PRODUCT_NAME, 'lambdaHarness'])
     }
   })
 }
@@ -54,7 +54,7 @@ for (const platform of ['win32', 'darwin', 'linux']) {
 test('a fresh installation uses the new shell directory', () => {
   const f = fixture()
   assert.deepEqual(configureIdentity(f.app, { env: {}, platform: 'linux', mkdir: () => {}, exists: f.exists }), { userData: f.current, legacy: false })
-  assert.deepEqual(f.names, [])
+  assert.deepEqual(f.names, [PRODUCT_NAME])
 })
 
 test('an already configured new installation wins when both directories exist', () => {
