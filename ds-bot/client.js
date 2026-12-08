@@ -61600,13 +61600,6 @@ var SECTION_TOURS = {
     { target: "conn-search", title: "Search connectors", cue: 'Search an app here, or click "+ Custom" to add your own MCP server.' },
     { target: "conn-grid", title: "Connectors", cue: 'Click "Connect" on any card to sign in or paste credentials.' }
   ],
-  im: [
-    { target: "im-platforms", title: "Add an IM bot", cue: "Click a platform below and follow its steps to bind a Bot." }
-  ],
-  phone: [
-    { target: "phone-pair", title: "Pair a phone", cue: 'Click "Turn on & pair" to show a one-time QR code, then scan it on your phone.' },
-    { target: "phone-server", title: "Server", cue: 'Click "Edit" here only if you host your own relay server.' }
-  ],
   api: [
     { target: "api-switch", title: "Enable local API server", cue: "Turn on this switch so other local agents can reach your Bots." },
     { target: "api-add", title: "Access tokens", cue: 'Click "New token", then choose the allowed targets and scopes before creating it.' }
@@ -61636,8 +61629,8 @@ function stepsForTour(mode, { hasProviders = true } = {}) {
       { page: "overview", target: "search", title: "Search settings", cue: "Click here to search any setting, Bot, or model." },
       hasProviders ? { page: "models", target: "provider-list", title: "Models", cue: 'Click a provider to enter your API key, or click "+ Add a provider".' } : { page: "bot-models", target: "bm-bar", title: "Bot models", cue: "Select Bots below and pick a model here to switch them together." },
       { page: "bots", target: "new-bot", title: "Team", cue: 'Click "+ New Bot" to add a member, or click any Bot row to edit it.' },
-      { page: "phone", target: "phone-pair", title: "Connect", cue: 'Click "Turn on & pair" to show a one-time QR code, then scan it on your phone.' },
-      { page: "appearance", target: "theme-grid", title: "Appearance", cue: "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot." }
+      { page: "api", target: "api-switch", title: "Connect", cue: "Turn on the local API so other programs on this computer can reach your Bots." },
+      { page: "appearance", target: "theme-grid", title: "Appearance", cue: "Pick a theme, accent color, and layout here. Replay this guide anytime in About lambdaHarness." }
     ];
   }
   return SECTION_TOURS[mode] ?? [];
@@ -75118,10 +75111,7 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate 
   const connectors = roster.connectors ?? {};
   const mail = connectors.mail?.accounts ?? [];
   const apps = (connectors.connectors ?? []).filter((app) => app.id !== "mail" && app.state !== "off");
-  const im = roster.im?.connections ?? [];
-  const phone = roster.phone ?? {};
-  const phoneOnline = Boolean(phone.on && phone.status === "online" && (phone.phones ?? []).some((entry) => entry.connected));
-  const connected = mail.length + apps.length + im.length + (phoneOnline ? 1 : 0);
+  const connected = mail.length + apps.length;
   const capabilities = roster.capabilities ?? [];
   const secrets = roster.secrets ?? [];
   const tasks = (schedules?.tasks ?? []).filter((task) => task.status === "active");
@@ -75142,8 +75132,6 @@ function Tiles({ roster, actions, icons, view, hasProviders, narrow, onNavigate 
     (0, import_react83.createElement)(
       Tile,
       { icon: icons.connectors, title: t("Connect"), onOpen: () => navigate("connectors"), value: connected, unit: t("connected") },
-      phone.on ? (0, import_react83.createElement)(Chip, { tone: phoneOnline ? "ok" : null }, t("Phone")) : null,
-      uniq(im.map((conn) => t(platformOf(conn.platform).name))).slice(0, 2).map((name) => (0, import_react83.createElement)(Chip, { key: `im:${name}` }, name)),
       apps.slice(0, 2).map((app) => (0, import_react83.createElement)(Chip, { key: app.id }, app.name)),
       mail.length > 0 ? (0, import_react83.createElement)(Chip, null, t("Mailbox")) : null
     ),
@@ -75245,8 +75233,6 @@ var SEARCH_ENTRIES = [
   { id: "groups", label: "Group chats", group: "Team", page: "groups", icon: "groups", keywords: "room members admin 群聊 群组 成员" },
   { id: "schedules", label: "Scheduled tasks", group: "Team", page: "schedules", icon: "schedules", keywords: "cron timer automation 定时任务 周期" },
   { id: "connectors", label: "Connectors", group: "Connect", page: "connectors", icon: "connectors", keywords: "github mail email notion figma linear slack 连接器 邮箱 应用" },
-  { id: "im", label: "IM", group: "Connect", page: "im", icon: "im", keywords: "wechat weixin feishu dingtalk wecom qq telegram discord slack 微信 飞书 钉钉 企微 聊天软件" },
-  { id: "phone", label: "Phone", group: "Connect", page: "phone", icon: "phone", keywords: "mobile app qr relay android ios remote 手机 二维码 远控 配对" },
   { id: "api", label: "API", group: "Connect", page: "api", icon: "api", keywords: "token port client external agent mcp api 端口 令牌" },
   { id: "computer", label: "Computer use", group: "Tools", page: "computer", icon: "computer", keywords: "screen accessibility mouse keyboard desktop 电脑操控 屏幕 辅助功能" },
   { id: "browser", label: "Browser", group: "Tools", page: "browser", icon: "browser", keywords: "grants site web interactive cookies import login 浏览器 权限 网站 导入 登录" },
@@ -75255,9 +75241,9 @@ var SEARCH_ENTRIES = [
   { id: "secrets", label: "Secrets", group: "Tools", page: "secrets", icon: "secrets", keywords: "encrypt passphrase password keys 密钥 加密 口令" },
   { id: "plugins", label: "Plugins", group: "Plugins", page: "plugins", icon: "plugins", keywords: "plugin extension browser ego playwright mcp registry catalog diagnostics shell bash agent loop 插件 扩展 浏览器 市场 仓库 诊断 命令执行 运行" },
   { id: "usage", label: "Usage", group: "Usage", page: "usage", icon: "usage", keywords: "tokens cost stats chart 用量 统计 消耗" },
-  { id: "about", label: "About DS Bot", group: "About DS Bot", page: "about", icon: "about", keywords: "version update auto-update automatic release github guide walkthrough 关于 版本 更新 自动更新 引导" },
-  { id: "privacy", label: "Privacy", group: "About DS Bot", page: "privacy", icon: "privacy", keywords: "telemetry analytics usage crash bug error log dsh session log opt out 隐私 遥测 统计 崩溃 错误 日志 数据 关闭" },
-  { id: "feedback", label: "Feedback", group: "About DS Bot", page: "feedback", icon: "feedback", keywords: "bug error log diagnostics issue 反馈 报错 日志 诊断" }
+  { id: "about", label: "About lambdaHarness", group: "About lambdaHarness", page: "about", icon: "about", keywords: "version update auto-update automatic release github guide walkthrough 关于 版本 更新 自动更新 引导" },
+  { id: "privacy", label: "Privacy", group: "About lambdaHarness", page: "privacy", icon: "privacy", keywords: "telemetry analytics usage crash bug error log dsh session log opt out 隐私 遥测 统计 崩溃 错误 日志 数据 关闭" },
+  { id: "feedback", label: "Feedback", group: "About lambdaHarness", page: "feedback", icon: "feedback", keywords: "bug error log diagnostics issue 反馈 报错 日志 诊断" }
 ];
 var DSH_KEYWORDS = {
   account: "account profile login sign in sync billing balance top up 账户 账号 登录 个人资料 余额 账单 充值",
@@ -77065,7 +77051,7 @@ var NAV_GROUPS = [
     id: "connect",
     label: "Connect",
     icon: "connectors",
-    pages: [["connectors", "Connectors"], ["im", "IM"], ["phone", "Phone"], ["api", "API"]],
+    pages: [["connectors", "Connectors"], ["api", "API"]],
     section: "main"
   },
   {
@@ -77079,7 +77065,7 @@ var NAV_GROUPS = [
   { id: "usage", label: "Usage", icon: "usage", pages: [["usage", "Usage"]], section: "main" },
   {
     id: "about",
-    label: "About DS Bot",
+    label: "About lambdaHarness",
     icon: "about",
     pages: [["about", "About"], ["privacy", "Privacy"], ["feedback", "Feedback"]],
     section: "last"
@@ -78116,9 +78102,9 @@ function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false,
       case "connectors":
         return (0, import_react87.createElement)(ConnectorsPage, { roster, actions });
       case "im":
-        return (0, import_react87.createElement)(ImPage, { roster, actions });
+        return null;
       case "phone":
-        return (0, import_react87.createElement)(PhonePage, { roster, actions, Section: SettingSection, Row: SettingRow });
+        return null;
       case "api":
         return (0, import_react87.createElement)(ApiPage, { roster, actions, Section: SettingSection, Row: SettingRow });
       case "computer":
