@@ -483,12 +483,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           function Find-Entry($root) {
             Get-ChildItem "$root\Software\Microsoft\Windows\CurrentVersion\Uninstall" |
-              Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'DS Bot*' }
+              Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'lambdaHarness*' }
           }
-          $installer = Get-Item dist-pack/DS-Bot-*-win-x64.exe
+          $installer = Get-Item dist-pack/lambdaHarness-*-win-x64.exe
           Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\DS Bot'
-          $exe = Join-Path $dir 'DS Bot.exe'
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\lambdaHarness'
+          $exe = Join-Path $dir 'lambdaHarness.exe'
           if (-not (Test-Path $exe)) { throw "The installer did not put the app in $dir" }
           $entry = Find-Entry 'HKCU:'
           if (-not $entry) { throw 'No uninstall entry found in HKCU' }
@@ -512,14 +512,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $env:LOCALAPPDATA 'Programs\DS Bot\DS Bot.exe'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\lambdaHarness\lambdaHarness.exe'
           node scripts/check-update.mjs $exe dist-next
           if ($LASTEXITCODE -ne 0) { throw 'The installed app did not take the update' }
           # The installer goes on after the app has quit.
           function Installed-Version {
             Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
               ForEach-Object { Get-ItemProperty $_.PSPath } |
-              Where-Object { $_.DisplayName -like 'DS Bot*' } |
+              Where-Object { $_.DisplayName -like 'lambdaHarness*' } |
               Select-Object -ExpandProperty DisplayVersion
           }
           $deadline = (Get-Date).AddSeconds(240)
@@ -535,18 +535,18 @@ jobs:
           $ErrorActionPreference = 'Stop'
           function Find-Entry($root) {
             Get-ChildItem "$root\Software\Microsoft\Windows\CurrentVersion\Uninstall" |
-              Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'DS Bot*' }
+              Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'lambdaHarness*' }
           }
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\DS Bot'
-          $exe = Join-Path $dir 'DS Bot.exe'
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\lambdaHarness'
+          $exe = Join-Path $dir 'lambdaHarness.exe'
           # The uninstaller removes the program only: the data location and the app's own data stay.
-          $kept = foreach ($folder in (Join-Path $HOME '.ds-bot'), (Join-Path $env:APPDATA 'DS Bot')) {
+          $kept = foreach ($folder in (Join-Path $HOME '.lambda-harness'), (Join-Path $env:APPDATA 'lambdaHarness')) {
             New-Item -ItemType Directory -Force $folder | Out-Null
             $file = Join-Path $folder 'kept.txt'
             Set-Content $file 'kept'
             $file
           }
-          $uninstaller = Join-Path $dir 'Uninstall DS Bot.exe'
+          $uninstaller = Join-Path $dir 'Uninstall lambdaHarness.exe'
           Start-Process -FilePath $uninstaller -ArgumentList '/currentuser', '/S' -Wait
           # The uninstaller goes on from a copy in the temp folder, so wait for its result.
           $deadline = (Get-Date).AddSeconds(120)
@@ -635,11 +635,11 @@ jobs:
           key: ${{ steps.downloads.outputs.cache-primary-key }}
       - name: Install from the zip and check
         run: |
-          zip="dist-pack/DS-Bot-$(node -p "require('./package.json').version")-mac-${{ matrix.arch }}.zip"
+          zip="dist-pack/lambdaHarness-$(node -p "require('./package.json').version")-mac-${{ matrix.arch }}.zip"
           test -f "$zip"
           ditto -x -k "$zip" /Applications
-          app="/Applications/DS Bot.app"
-          exe="$app/Contents/MacOS/DS Bot"
+          app="/Applications/lambdaHarness.app"
+          exe="$app/Contents/MacOS/lambdaHarness"
           codesign --verify --deep --strict "$app"
           file "$exe"
           expected="${{ matrix.arch }}"
@@ -648,7 +648,7 @@ jobs:
           node scripts/check-packed.mjs "$exe"
       # The update builds the app a second time, so it runs only for updater/installer changes
       # (and full runs). The installed app downloads the new zip, verifies SHA-256 + codesign,
-      # and replaces /Applications/DS Bot.app atomically as it quits.
+      # and replaces /Applications/lambdaHarness.app atomically as it quits.
       - name: Build the next version
         if: needs.changes.outputs.app_update == 'true'
         run: |
@@ -661,8 +661,8 @@ jobs:
       - name: The installed app takes the update
         if: needs.changes.outputs.app_update == 'true'
         run: |
-          app="/Applications/DS Bot.app"
-          exe="$app/Contents/MacOS/DS Bot"
+          app="/Applications/lambdaHarness.app"
+          exe="$app/Contents/MacOS/lambdaHarness"
           node scripts/check-update.mjs "$exe" dist-next
           actual="$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
           test "$actual" = "$NEXT_VERSION"
@@ -739,8 +739,8 @@ jobs:
       - name: Check the packages
         run: |
           version="$(node -p "require('./package.json').version")"
-          test -f "dist-pack/DS-Bot-$version-linux-x86_64.AppImage"
-          test -f "dist-pack/DS-Bot-$version-linux-amd64.deb"
+          test -f "dist-pack/lambdaHarness-$version-linux-x86_64.AppImage"
+          test -f "dist-pack/lambdaHarness-$version-linux-amd64.deb"
           test -f dist-pack/latest-linux.yml
       # An AppImage mounts through FUSE 2, and Ubuntu 24.04's AppArmor blocks the unprivileged
       # user namespaces that Chromium's sandbox needs; a throwaway runner may lift that.
@@ -753,12 +753,12 @@ jobs:
       - name: Install the deb and check
         run: |
           version="$(node -p "require('./package.json').version")"
-          sudo apt-get install -y "./dist-pack/DS-Bot-$version-linux-amd64.deb"
-          test -f /usr/share/applications/dsbot.desktop
-          xvfb-run -a node scripts/check-packed.mjs "/opt/DS Bot/dsbot"
+          sudo apt-get install -y "./dist-pack/lambdaHarness-$version-linux-amd64.deb"
+          test -f /usr/share/applications/lambdaharness.desktop
+          xvfb-run -a node scripts/check-packed.mjs "/opt/lambdaHarness/lambdaHarness"
       # A deb cannot update itself: it points at the release page, as on macOS.
       - name: The deb's app hears of a new version
-        run: xvfb-run -a node scripts/check-update.mjs "/opt/DS Bot/dsbot" 99.0.0
+        run: xvfb-run -a node scripts/check-update.mjs "/opt/lambdaHarness/lambdaHarness" 99.0.0
       # The update builds the app a second time, so it runs only for updater/installer changes
       # (and full runs). The AppImage downloads the new one and replaces itself as it quits.
       - name: Build the next version
@@ -770,16 +770,16 @@ jobs:
         if: needs.changes.outputs.app_update == 'true'
         run: |
           tmp="$(mktemp -d)"
-          cp dist-pack/DS-Bot-*-linux-x86_64.AppImage "$tmp/dsbot.AppImage"
+          cp dist-pack/lambdaHarness-*-linux-x86_64.AppImage "$tmp/dsbot.AppImage"
           chmod +x "$tmp/dsbot.AppImage"
           xvfb-run -a node scripts/check-update.mjs "$tmp/dsbot.AppImage" dist-next
           pkill -f "$tmp/dsbot" || true
-          next="$(ls dist-next/DS-Bot-*-linux-x86_64.AppImage)"
+          next="$(ls dist-next/lambdaHarness-*-linux-x86_64.AppImage)"
           test "$(sha512sum "$tmp/dsbot.AppImage" | cut -d' ' -f1)" = "$(sha512sum "$next" | cut -d' ' -f1)"
       - name: Uninstall
         run: |
           sudo apt-get remove -y dsbot
-          test ! -e "/opt/DS Bot/dsbot"
+          test ! -e "/opt/lambdaHarness/lambdaHarness"
 
   result:
     name: Package result

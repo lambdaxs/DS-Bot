@@ -60,8 +60,23 @@ if (existsSync(base)) {
 }
 const packageNameOf = specifier => specifier.split('/').slice(0, 2).join('/')
 const pluginUrl = `${pathToFileURL(plugin).href}/`
+// Unit tests still exercise IM and phone code. The shipped flag stays false in
+// remote-channels.js, so the app cannot be switched back on with an environment
+// variable. Only this test loader substitutes the module.
+const channelsUrl = pathToFileURL(join(plugin, 'src', 'host', 'remote-channels.js')).href
+const channelsStandIn = [
+  '// Test stand-in. The module on disk keeps EXTERNAL_COMMAND_CHANNELS false.',
+  'export const EXTERNAL_COMMAND_CHANNELS = true',
+  '',
+].join('\n')
 
 registerHooks({
+  load(url, context, nextLoad) {
+    if (url.split('?')[0] === channelsUrl) {
+      return { format: 'module', source: channelsStandIn, shortCircuit: true }
+    }
+    return nextLoad(url, context)
+  },
   resolve(specifier, context, nextResolve) {
     if (specifier.startsWith('@deepseek-ai/')) {
       const pkg = packageNameOf(specifier)

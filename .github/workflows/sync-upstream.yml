@@ -13,6 +13,9 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # A conflict branch is the upstream tag. Pushing it creates workflow files
+  # such as alpha-release.yml, which GITHUB_TOKEN refuses without this scope.
+  workflows: write
 
 concurrency:
   group: sync-upstream

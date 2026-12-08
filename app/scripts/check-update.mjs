@@ -20,13 +20,13 @@ const mac = process.platform === 'darwin'
 const releasePage = process.platform === 'linux' && !executable?.endsWith('.AppImage')
 const manifest = process.platform === 'linux' ? 'latest-linux.yml' : 'latest.yml'
 // The asset the fake release lists for a Linux deb install (x64 → amd64).
-const debAsset = version => `DS-Bot-${version}-linux-${{ x64: 'amd64' }[process.arch] ?? process.arch}.deb`
+const debAsset = version => `lambdaHarness-${version}-linux-${{ x64: 'amd64' }[process.arch] ?? process.arch}.deb`
 
 let macZipName
 let macZipVersion
 let macZipSha256
 if (mac && source && existsSync(source) && statSync(source).isDirectory()) {
-  const pattern = new RegExp(`^DS-Bot-(.+)-mac-${process.arch}\\.zip$`, 'u')
+  const pattern = new RegExp(`^lambdaHarness-(.+)-mac-${process.arch}\\.zip$`, 'u')
   for (const entry of readdirSync(source)) {
     const match = pattern.exec(entry)
     if (match !== null) {
@@ -46,7 +46,7 @@ if (!executable || !source || !existsSync(executable) || !(mac ? macValid : nonM
   console.error(`check-update: usage: ${releasePage
     ? 'node scripts/check-update.mjs <app executable> <version>'
     : mac
-      ? `node scripts/check-update.mjs <app executable> <feed folder with DS-Bot-<version>-mac-${process.arch}.zip> [--kill]`
+      ? `node scripts/check-update.mjs <app executable> <feed folder with lambdaHarness-<version>-mac-${process.arch}.zip> [--kill]`
       : `node scripts/check-update.mjs <app executable> <feed folder with ${manifest}> [--kill]`}`)
   process.exit(2)
 }

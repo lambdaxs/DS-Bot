@@ -64,7 +64,7 @@ describe('pre-update release notes summary', () => {
           tag_name: 'v0.3.10',
           html_url: 'https://github.com/Fei-Craft/DS-Bot/releases/tag/v0.3.10',
           body: '<!-- downloads -->\n| a | b |\n<!-- /downloads -->\n- Faster settings\n- Bug fixes (#99)',
-          assets: [{ name: 'DS-Bot-0.3.10-mac-arm64.zip' }],
+          assets: [{ name: 'lambdaHarness-0.3.10-mac-arm64.zip' }],
         }],
       }),
       ask: (version, meta) => deferred.prompt(version, meta),
