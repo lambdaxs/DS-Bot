@@ -306,12 +306,18 @@ jobs:
             ~/.cache/electron
             ~/.cache/electron-builder
           key: ${{ steps.downloads.outputs.cache-primary-key }}
-      - name: Check the packaged app
+      - name: Prepare to run the app
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libfuse2t64 xvfb
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          ls -l dist-pack | head -20
-          ls -l dist-pack/linux-unpacked 2>/dev/null | head -20
-          xvfb-run -a node scripts/check-packed.mjs
+      # Same check as Package & Native: the deb installs the app, and the installed copy must
+      # pass. It also proves the menu entry the deb ships.
+      - name: Install the deb and check the packaged app
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          sudo apt-get install -y "./dist-pack/lambdaHarness-$version-linux-amd64.deb"
+          test -f /usr/share/applications/lambdaharness.desktop
+          xvfb-run -a node scripts/check-packed.mjs "/opt/lambdaHarness/lambdaHarness"
       - name: Check the files for the release
         run: |
           version="$(node -p "require('./package.json').version")"

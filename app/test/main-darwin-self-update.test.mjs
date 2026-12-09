@@ -53,7 +53,7 @@ test('packaged macOS .app bundle downloads update and prompts to restart in main
   const currentBundle = buildBundle(installDir, '0.2.2')
   const nextBundle = buildBundle(buildDir, '9.9.9')
 
-  const assetName = `DS-Bot-9.9.9-mac-${process.arch}.zip`
+  const assetName = `lambdaHarness-9.9.9-mac-${process.arch}.zip`
   const zipFile = join(root, assetName)
   execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', nextBundle.appPath, zipFile])
   const zipBytes = readFileSync(zipFile)

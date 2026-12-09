@@ -468,7 +468,7 @@ describe('createMacUpdater (unit)', () => {
     const alphaRel = makeRelease('0.4.7-alpha.2', { arch: 'arm64', prerelease: true })
     const { execFile } = makeFakeExecFile({
       plist: {
-        CFBundleIdentifier: 'io.github.fei2411.dsbot',
+        CFBundleIdentifier: 'app.lambda.harness',
         CFBundleShortVersionString: '0.4.7-alpha.2',
         CFBundleExecutable: 'DS Bot',
       },
@@ -489,7 +489,7 @@ describe('createMacUpdater (unit)', () => {
       log: quietLog(),
       fetch: async (url) => {
         if (url.includes('api.github.com')) return makeResponse([alphaRel], { url })
-        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  DS-Bot-0.4.7-alpha.2-mac-arm64.zip\n`, { url })
+        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  lambdaHarness-0.4.7-alpha.2-mac-arm64.zip\n`, { url })
         return makeResponse(zipBytes, { url })
       },
     })
@@ -524,7 +524,7 @@ describe('createMacUpdater (unit)', () => {
       log: quietLog(),
       fetch: async (url, init) => {
         if (url.includes('api.github.com')) return makeResponse([alphaRel], { url })
-        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  DS-Bot-0.4.7-alpha.2-mac-arm64.zip\n`, { url })
+        if (url.endsWith('SHA256SUMS.txt')) return makeResponse(`${sha256Hex(zipBytes)}  lambdaHarness-0.4.7-alpha.2-mac-arm64.zip\n`, { url })
         await new Promise((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => {
             manualAborted = true
@@ -820,8 +820,8 @@ describe('createMacUpdater (real macOS bundle contract)', { skip: process.platfo
     assert.equal(result.isUpdateAvailable, true)
     assert.equal(result.updateInfo.version, '0.4.8')
     assert.deepEqual(urls, [
-      'https://api.github.com/repos/Fei-Craft/DS-Bot/releases?per_page=100',
-      'https://api.github.com/repos/Fei-Craft/DS-Bot/releases/latest',
+      'https://api.github.com/repos/lambdaxs/DS-Bot/releases?per_page=100',
+      'https://api.github.com/repos/lambdaxs/DS-Bot/releases/latest',
     ])
   })
 })

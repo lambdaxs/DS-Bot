@@ -261,8 +261,8 @@ test('hidden recovery failure opens startWindow on tray reveal without flashing 
   const origShow = win.show.bind(win)
   win.show = () => { shownDuringReveal = true; origShow() }
   try {
-    const openItem = trayMenu().find(item => item.label === 'Open DS Bot')
-    assert.ok(openItem, 'tray menu has Open DS Bot')
+    const openItem = trayMenu().find(item => item.label === 'Open lambdaHarness')
+    assert.ok(openItem, 'tray menu has Open lambdaHarness')
     openItem.click()
     await waitFor(() => startState()?.view === 'viewFailed', 'tray open switches directly to recovery page', 1500)
     assert.equal(shownDuringReveal, false, 'blank team window does not flash before recovery page opens')
