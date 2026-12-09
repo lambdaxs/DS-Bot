@@ -641,7 +641,10 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
   const hasServices = actions.deepseekServices !== undefined
   const hasSurface = typeof actions.setSurface === 'function'
   const hasAccount = hasSection(dsh, 'account')
-  const hasCloudAccount = typeof actions.cloudAuthStatus === 'function'
+  // The cloud account is only for the official relay login. When the host leaves the
+  // relay entry off it sends `cloudAuth: null` and registers no cloud-auth routes, so the
+  // page must stay hidden even though the actions object always carries the callers.
+  const hasCloudAccount = Boolean(roster?.cloudAuth) && typeof actions.cloudAuthStatus === 'function'
   const hasAnyAccount = hasAccount || hasCloudAccount
   const hasWebSearch = hasSection(dsh, 'web-search')
   const hasEngineDiagnostics = hasSection(dsh, 'engine-diagnostics')

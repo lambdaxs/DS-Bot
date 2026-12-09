@@ -82719,7 +82719,7 @@ function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false,
   const hasServices = actions.deepseekServices !== void 0;
   const hasSurface = typeof actions.setSurface === "function";
   const hasAccount = hasSection(dsh, "account");
-  const hasCloudAccount = typeof actions.cloudAuthStatus === "function";
+  const hasCloudAccount = Boolean(roster?.cloudAuth) && typeof actions.cloudAuthStatus === "function";
   const hasAnyAccount = hasAccount || hasCloudAccount;
   const hasWebSearch = hasSection(dsh, "web-search");
   const hasEngineDiagnostics = hasSection(dsh, "engine-diagnostics");
