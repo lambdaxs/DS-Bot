@@ -309,6 +309,8 @@ jobs:
       - name: Check the packaged app
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          ls -l dist-pack | head -20
+          ls -l dist-pack/linux-unpacked 2>/dev/null | head -20
           xvfb-run -a node scripts/check-packed.mjs
       - name: Check the files for the release
         run: |

@@ -55,13 +55,37 @@ function packedExecutable() {
   const executableName = /^executableName:\s*(\S+)/mu.exec(yml)?.[1] ?? pkg.name
   const out = join(root, 'dist-pack')
   if (process.platform === 'win32') return join(out, 'win-unpacked', `${pkg.productName}.exe`)
-  if (process.platform === 'linux') return join(out, 'linux-unpacked', executableName)
+  if (process.platform === 'linux') {
+    const expected = join(out, 'linux-unpacked', executableName)
+    if (existsSync(expected)) return expected
+    // electron-builder may case or place the Linux binary differently from executableName,
+    // so look for it by name in the unpacked directories before giving up.
+    const wanted = executableName.toLowerCase()
+    for (const name of ['linux-unpacked', 'linux-x64-unpacked', 'linux-arm64-unpacked']) {
+      const dir = join(out, name)
+      if (!existsSync(dir)) continue
+      const found = readdirSync(dir, { withFileTypes: true })
+        .filter(entry => entry.isFile() && entry.name.toLowerCase() === wanted)
+        .map(entry => join(dir, entry.name))[0]
+      if (found !== undefined) return found
+    }
+    return expected
+  }
   const dir = ['mac-arm64', 'mac'].find(name => existsSync(join(out, name))) ?? 'mac'
   return join(out, dir, `${pkg.productName}.app`, 'Contents', 'MacOS', pkg.productName)
 }
 
 if (!existsSync(executable)) {
   console.error(`check-packed: no app at ${executable}. Run npm run pack first.`)
+  const listing = (dir) => {
+    try {
+      console.error(`check-packed: ${dir}: ${readdirSync(dir).join(', ')}`)
+    } catch {
+      console.error(`check-packed: ${dir}: missing`)
+    }
+  }
+  listing(join(root, 'dist-pack'))
+  if (process.platform === 'linux') listing(join(root, 'dist-pack', 'linux-unpacked'))
   process.exit(2)
 }
 
