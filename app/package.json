@@ -1,7 +1,7 @@
 {
   "name": "dsbot",
   "productName": "lambdaHarness",
-  "version": "0.4.7",
+  "version": "0.4.9",
   "private": true,
   "description": "lambdaHarness desktop app: a local Bot team on its own pinned DeepSeek Harness.",
   "author": "Fei2411",

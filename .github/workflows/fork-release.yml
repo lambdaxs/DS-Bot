@@ -19,12 +19,17 @@ on:
   pull_request:
     types: [closed]
     branches: [main]
+  # A conflict review merge pushed straight to main cannot open a PR event we control from
+  # the workstation (no REST token there), so a version bump pushed to main also releases.
+  # resolve skips when the tag already exists, so ordinary pushes stay cheap and green.
+  push:
+    branches: [main]
 
 permissions:
   contents: write
 
 concurrency:
-  group: fork-release-${{ github.event_name == 'workflow_call' && inputs.version || github.event.pull_request.head.ref }}
+  group: fork-release-${{ github.event_name == 'workflow_call' && inputs.version || github.event.pull_request.head.ref || github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -32,16 +37,18 @@ jobs:
     name: Check the version
     if: >-
       github.event_name == 'workflow_call' ||
+      github.event_name == 'push' ||
       (github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.head_ref, 'sync/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       version: ${{ steps.meta.outputs.version }}
       ref: ${{ steps.meta.outputs.ref }}
+      skip: ${{ steps.meta.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_call' && inputs.ref || github.event.pull_request.merge_commit_sha }}
+          ref: ${{ github.event_name == 'workflow_call' && inputs.ref || github.event.pull_request.merge_commit_sha || github.sha }}
           fetch-depth: 0
       - id: meta
         env:
@@ -61,21 +68,28 @@ jobs:
               echo "::error::Checked out $version, expected $INPUT_VERSION."
               exit 1
             fi
-          elif [ "$HEAD_REF" != "sync/v$version" ]; then
+          elif [ "$EVENT" = "pull_request" ] && [ "$HEAD_REF" != "sync/v$version" ]; then
             echo "::error::Pull request branch $HEAD_REF is not sync/v$version."
             exit 1
           fi
           if git fetch --quiet origin "refs/tags/v${version}:refs/tags/v${version}" 2>/dev/null \
             && git rev-parse --verify --quiet "refs/tags/v${version}^{commit}" >/dev/null; then
+            if [ "$EVENT" = "push" ]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "v$version is already released; nothing to package."
+              exit 0
+            fi
             echo "::error::Tag v$version already exists."
             exit 1
           fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   app-windows:
     name: Desktop app installer (Windows)
     needs: resolve
+    if: needs.resolve.outputs.skip != 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -152,6 +166,7 @@ jobs:
   app-macos-arm64:
     name: Desktop app zip (macOS arm64)
     needs: resolve
+    if: needs.resolve.outputs.skip != 'true'
     runs-on: macos-latest
     timeout-minutes: 45
     defaults:
@@ -231,6 +246,7 @@ jobs:
   app-linux:
     name: Desktop app packages (Linux x64)
     needs: resolve
+    if: needs.resolve.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -314,6 +330,7 @@ jobs:
     name: Publish the GitHub release
     needs: [resolve, app-windows, app-macos-arm64, app-linux]
     if: >-
+      needs.resolve.outputs.skip != 'true' &&
       needs.resolve.result == 'success' &&
       needs.app-windows.result == 'success' &&
       needs.app-macos-arm64.result == 'success' &&
