@@ -166,7 +166,10 @@ jobs:
   app-macos-arm64:
     name: Desktop app zip (macOS arm64)
     needs: resolve
-    if: needs.resolve.outputs.skip != 'true'
+    # This account cannot get hosted macOS runners: a queued macos-latest job is cancelled after
+    # 15 minutes with no runner. The definition stays for when that changes; meanwhile the owner
+    # builds lambdaHarness-<version>-mac-arm64.zip on the Mac and attaches it to the release.
+    if: false
     runs-on: macos-latest
     timeout-minutes: 45
     defaults:
@@ -337,11 +340,13 @@ jobs:
   publish:
     name: Publish the GitHub release
     needs: [resolve, app-windows, app-macos-arm64, app-linux]
+    # macOS hosted runners are not available to this account (a queued macos job is cancelled
+    # after 15 minutes), so the release goes out with Windows and Linux; the Apple-silicon zip
+    # is built on the owner's Mac and attached to the same release afterwards.
     if: >-
       needs.resolve.outputs.skip != 'true' &&
       needs.resolve.result == 'success' &&
       needs.app-windows.result == 'success' &&
-      needs.app-macos-arm64.result == 'success' &&
       needs.app-linux.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -353,6 +358,7 @@ jobs:
           path: ${{ runner.temp }}/packages
       - name: Download macOS arm64 package
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: lambdaHarness-mac-arm64
           path: ${{ runner.temp }}/packages
@@ -373,7 +379,6 @@ jobs:
             "lambdaHarness-${VERSION}-win-x64.exe"
             "lambdaHarness-${VERSION}-win-x64.exe.blockmap"
             "latest.yml"
-            "lambdaHarness-${VERSION}-mac-arm64.zip"
             "lambdaHarness-${VERSION}-linux-x86_64.AppImage"
             "lambdaHarness-${VERSION}-linux-amd64.deb"
             "latest-linux.yml"
@@ -385,11 +390,20 @@ jobs:
               exit 1
             fi
           done
+          present=("${required[@]}")
+          mac="lambdaHarness-${VERSION}-mac-arm64.zip"
+          if [ -f "$dir/$mac" ]; then present+=("$mac"); fi
           (
             cd "$dir"
-            sha256sum "${required[@]}" > "${RUNNER_TEMP}/SHA256SUMS.txt"
+            sha256sum "${present[@]}" > "${RUNNER_TEMP}/SHA256SUMS.txt"
           )
-          printf '%s\n' "lambdaHarness ${VERSION}" "" "跟上游 Fei-Craft/DS-Bot v${VERSION} 对应的桌面安装包。不含 Android。macOS 目前只有 Apple 芯片。" > "${RUNNER_TEMP}/notes.md"
+          note="跟上游 Fei-Craft/DS-Bot v${VERSION} 对应的桌面安装包。不含 Android。"
+          if [ -f "$dir/$mac" ]; then
+            note="$note macOS 只有 Apple 芯片。"
+          else
+            note="$note macOS Apple 芯片包在这台 Mac 上单独打，随后补到这个 release。"
+          fi
+          printf '%s\n' "lambdaHarness ${VERSION}" "" "$note" > "${RUNNER_TEMP}/notes.md"
           gh release create "v${VERSION}" --target "$SHA" --title "v${VERSION}" --latest \
             --notes-file "${RUNNER_TEMP}/notes.md" \
             "$dir"/* "${RUNNER_TEMP}/SHA256SUMS.txt"
