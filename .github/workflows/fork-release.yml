@@ -405,6 +405,23 @@ jobs:
             note="$note macOS Apple 芯片包在这台 Mac 上单独打，随后补到这个 release。"
           fi
           printf '%s\n' "lambdaHarness ${VERSION}" "" "$note" > "${RUNNER_TEMP}/notes.md"
-          gh release create "v${VERSION}" --target "$SHA" --title "v${VERSION}" --latest \
-            --notes-file "${RUNNER_TEMP}/notes.md" \
-            "$dir"/* "${RUNNER_TEMP}/SHA256SUMS.txt"
+          # Create the release first and upload every asset on its own: one big installer
+          # failing must not lose the others, and the failure has to say what it was.
+          if ! out="$(gh release create "v${VERSION}" --target "$SHA" --title "v${VERSION}" --latest --notes-file "${RUNNER_TEMP}/notes.md" 2>&1)"; then
+            echo "::error::gh release create v${VERSION} failed: ${out}"
+            exit 1
+          fi
+          files=("${present[@]}" "${RUNNER_TEMP}/SHA256SUMS.txt")
+          for item in "${files[@]}"; do
+            if [ -f "$dir/$item" ]; then item="$dir/$item"; fi
+            ok=false
+            for attempt in 1 2 3; do
+              if out="$(gh release upload "v${VERSION}" "$item" --clobber 2>&1)"; then ok=true; break; fi
+              echo "upload attempt ${attempt} of ${item} failed: ${out}"
+              sleep 15
+            done
+            if [ "$ok" != true ]; then
+              echo "::error::could not upload ${item}: ${out}"
+              exit 1
+            fi
+          done
