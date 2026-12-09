@@ -344,6 +344,7 @@ jobs:
     # after 15 minutes), so the release goes out with Windows and Linux; the Apple-silicon zip
     # is built on the owner's Mac and attached to the same release afterwards.
     if: >-
+      always() &&
       needs.resolve.outputs.skip != 'true' &&
       needs.resolve.result == 'success' &&
       needs.app-windows.result == 'success' &&
