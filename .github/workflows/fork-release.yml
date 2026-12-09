@@ -407,7 +407,7 @@ jobs:
           printf '%s\n' "lambdaHarness ${VERSION}" "" "$note" > "${RUNNER_TEMP}/notes.md"
           # Create the release first and upload every asset on its own: one big installer
           # failing must not lose the others, and the failure has to say what it was.
-          if ! out="$(gh release create "v${VERSION}" --target "$SHA" --title "v${VERSION}" --latest --notes-file "${RUNNER_TEMP}/notes.md" 2>&1)"; then
+          if ! out="$(gh release create "v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "v${VERSION}" --latest --notes-file "${RUNNER_TEMP}/notes.md" 2>&1)"; then
             echo "::error::gh release create v${VERSION} failed: ${out}"
             exit 1
           fi
@@ -416,7 +416,7 @@ jobs:
             if [ -f "$dir/$item" ]; then item="$dir/$item"; fi
             ok=false
             for attempt in 1 2 3; do
-              if out="$(gh release upload "v${VERSION}" "$item" --clobber 2>&1)"; then ok=true; break; fi
+              if out="$(gh release upload "v${VERSION}" "$item" --repo "$GITHUB_REPOSITORY" --clobber 2>&1)"; then ok=true; break; fi
               echo "upload attempt ${attempt} of ${item} failed: ${out}"
               sleep 15
             done

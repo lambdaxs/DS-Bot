@@ -107,8 +107,14 @@ jobs:
             echo ""
             echo "解决后推回 \`sync/${tag}\`，再合并这个 PR。合并后会打对应的 lambdaHarness 包。"
           } > "$body"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "sync/${tag}" \
-            --title "同步上游 ${tag}" --body-file "$body"
+          if ! out="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "sync/${tag}" \
+            --title "同步上游 ${tag}" --body-file "$body" 2>&1)"; then
+            # The workflow token cannot open pull requests unless the repository allows
+            # "GitHub Actions to create and approve pull requests"; say how to open it by hand.
+            echo "::error::gh pr create failed: ${out}"
+            echo "::notice::Open the review pull request by hand: https://github.com/${GITHUB_REPOSITORY}/compare/main...sync/${tag}?expand=1"
+            exit 1
+          fi
           echo "Opened a review pull request for $tag" >> "$GITHUB_STEP_SUMMARY"
 
   release:
